@@ -1,32 +1,33 @@
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-import uvicorn
+from contextlib import asynccontextmanager
 import os
 
-print("importing routers...", flush=True)
-from app.routes.chat import router as chat_router
-print("chat router loaded", flush=True)
-from app.database.connection import Base, engine
-print("db module loaded", flush=True)
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
+print("Importing routers...", flush=True)
+
+from app.routes.chat import router as chat_router
 from app.routes.upload import router as upload_router
 from app.routes.document import router as documents_router
-from app.models.document import Document
-from app.models.user import User
 from app.routes.auth import router as auth_router
 
-app = FastAPI(
-    title="Chat With PDF API",
-    description="AI-powered PDF question answering using RAG",
-    version="1.0.0"
-)
+from app.database.connection import Base, engine
 
-from contextlib import asynccontextmanager
+# Import models so SQLAlchemy registers them
+from app.models.document import Document
+from app.models.user import User
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    print("Starting application...", flush=True)
+
     Base.metadata.create_all(bind=engine)
+
     yield
+
+    print("Shutting down application...", flush=True)
+
 
 app = FastAPI(
     title="Chat With PDF API",
@@ -37,9 +38,7 @@ app = FastAPI(
 
 FRONTEND_URL = os.getenv("FRONTEND_URL", "")
 
-origins = [
-    "http://localhost:3000",
-]
+origins = ["http://localhost:3000"]
 
 if FRONTEND_URL:
     origins.append(FRONTEND_URL)
@@ -57,20 +56,12 @@ app.include_router(chat_router)
 app.include_router(documents_router)
 app.include_router(auth_router)
 
-if __name__ == "__main__":
-    port = int(os.environ.get("PORT", 10000))
-    uvicorn.run(app, host="0.0.0.0", port=port)
-
 
 @app.get("/")
 async def home():
-    return {
-        "message": "Chat With PDF API is running!"
-    }
+    return {"message": "Chat With PDF API is running!"}
 
 
 @app.get("/health")
 async def health():
-    return {
-        "status": "healthy"
-    }
+    return {"status": "healthy"}
