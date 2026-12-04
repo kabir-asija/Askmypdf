@@ -1,7 +1,16 @@
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
-function getAuthHeaders() {
+function getAuthHeaders(): Record<string, string> {
+  if (typeof window === "undefined") {
+    return {};
+  }
+
   const token = localStorage.getItem("access_token");
+
+  if (!token) {
+    throw new Error("Please log in again.");
+  }
 
   return {
     Authorization: `Bearer ${token}`,
@@ -13,15 +22,20 @@ export async function getDocuments() {
     headers: getAuthHeaders(),
   });
 
+  const data = await response.json();
+
   if (!response.ok) {
-    throw new Error("Failed to load documents");
+    throw new Error(data.detail || "Failed to load documents");
   }
 
-  const data = await response.json();
   return data.documents;
 }
 
-export async function signup(name: string, email: string, password: string) {
+export async function signup(
+  name: string,
+  email: string,
+  password: string
+) {
   const response = await fetch(`${API_URL}/api/auth/signup`, {
     method: "POST",
     headers: {
@@ -62,8 +76,8 @@ export async function uploadPDF(file: File) {
   formData.append("file", file);
 
   const response = await fetch(`${API_URL}/api/upload`, {
-    headers: getAuthHeaders(),
     method: "POST",
+    headers: getAuthHeaders(),
     body: formData,
   });
 
@@ -76,10 +90,14 @@ export async function uploadPDF(file: File) {
   return data;
 }
 
-export async function askQuestion(fileId: string, question: string) {
+export async function askQuestion(
+  fileId: string,
+  question: string
+) {
   const response = await fetch(`${API_URL}/api/chat`, {
     method: "POST",
     headers: {
+      ...getAuthHeaders(),
       "Content-Type": "application/json",
     },
     body: JSON.stringify({

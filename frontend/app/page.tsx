@@ -73,20 +73,6 @@ export default function Home() {
     }
   }, [loading, token]);
 
-  useEffect(() => {
-    const loadDocuments = async () => {
-      try {
-        const savedDocuments = await getDocuments();
-        setDocuments(savedDocuments);
-      } catch (error) {
-        console.error("Failed to load documents:", error);
-        setError("Could not load saved documents.");
-      }
-    };
-
-    loadDocuments();
-  }, []);
-
   // Upload PDF
   const handleUpload = async (file?: File) => {
     if (!file) return;
